@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة المرشد التربوي 3D - 2026</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
+        
+        :root {
+            --bg: #e0e5ec;
+            --primary: #2563eb;
+            --shadow: 9px 9px 16px rgb(163,177,198,0.6), -9px -9px 16px rgba(255,255,255, 0.5);
+            --inner-shadow: inset 6px 6px 12px #b8b9be, inset -6px -6px 12px #ffffff;
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg);
+            color: #444;
+            margin: 0;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        header {
+            background: var(--bg);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        header h1 { color: var(--primary); margin: 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
+
+        /* تصميم الأيقونات الثلاثية الأبعاد */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 30px; }
+        
+        .card {
+            background: var(--bg);
+            padding: 30px;
+            border-radius: 25px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            transition: 0.3s;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover { transform: scale(1.02); box-shadow: inset 4px 4px 8px #b8b9be, inset -4px -4px 8px #ffffff; }
+        
+        .card b { font-size: 1.1rem; color: #333; }
+        .card .icon-3d { 
+            font-size: 3rem; 
+            margin-bottom: 15px; 
+            display: block; 
+            filter: drop-shadow(3px 5px 2px rgba(0,0,0,0.2));
+        }
+
+        /* تصميم الأزرار المجسمة */
+        .view { display: none; background: var(--bg); padding: 40px; border-radius: 30px; box-shadow: var(--shadow); }
+        .active { display: block; animation: fadeIn 0.5s; }
+
+        input, select, textarea {
+            background: var(--bg);
+            border: none;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: var(--inner-shadow);
+            margin-top: 5px;
+            font-family: 'Tajawal';
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .btn-3d {
+            background: var(--bg);
+            border: none;
+            padding: 15px 25px;
+            border-radius: 15px;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            color: var(--primary);
+            margin: 10px 5px;
+        }
+
+        .btn-3d:active { box-shadow: var(--inner-shadow); transform: translateY(2px); }
+        .btn-save { background: #22c55e; color: white; width: 100%; margin-top: 30px; }
+
+        .section-title {
+            color: var(--primary);
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: var(--inner-shadow);
+            margin: 25px 0;
+            text-align: center;
+        }
+
+        table { width: 100%; border-collapse: separate; border-spacing: 0 10px; }
+        th { padding: 15px; color: var(--primary); }
+        td { background: var(--bg); padding: 15px; box-shadow: var(--shadow); border-radius: 10px; }
+
+        @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+        @media print { .no-print { display: none !important; } body { background: white; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="no-print">
+        <h1>منظومة المرشد التربوي الذكية</h1>
+        <p>تصميم مجسم (3D Neumorphism) - إصدار 2026</p>
+    </header>
+
+    <div id="main-menu" class="grid no-print"></div>
+
+    <div id="record-view" class="view">
+        <button class="btn-3d no-print" onclick="location.reload()">🏠 الرئيسية</button>
+        <h2 id="title" style="text-align:center;"></h2>
+        
+        <div id="form-content" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;" class="no-print"></div>
+        
+        <button onclick="saveData()" class="btn-3d btn-save no-print">💾 حفظ البيانات في السجل</button>
+        
+        <div class="controls no-print" style="margin-top:40px; display: flex; gap: 15px;">
+            <input type="text" id="searchInput" style="flex:2;" placeholder="🔍 ابحث في السجل..." onkeyup="filterTable()">
+            <button onclick="exportToExcel()" class="btn-3d" style="flex:1;">📊 تصدير Excel</button>
+        </div>
+        
+        <div style="overflow-x:auto;">
+            <table id="data-table">
+                <thead id="th"></thead>
+                <tbody id="tb"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="cam-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(224,229,236,0.9); z-index:1000; justify-content:center; align-items:center; flex-direction:column;">
+    <div style="padding:20px; background:var(--bg); border-radius:30px; box-shadow:var(--shadow); text-align:center;">
+        <video id="v" autoplay playsinline style="width:300px; border-radius:20px; box-shadow:var(--inner-shadow);"></video>
+        <br>
+        <div onclick="take()" style="width:70px; height:70px; background:var(--bg); border-radius:50%; box-shadow:var(--shadow); margin:20px auto; cursor:pointer; border:5px solid #ff4444;"></div>
+        <button class="btn-3d" onclick="closeCam()">إلغاء</button>
+    </div>
+    <canvas id="canvas" style="display:none;"></canvas>
+</div>
+
+<script>
+    const recordsInfo = [
+        { name: "أولاً: سجل الحالة", icon: "📂" },
+        { name: "ثانياً: سجل مفتاح الحالة", icon: "🔑" },
+        { name: "ثالثاً: سجل المتفوقين والموهوبين", icon: "🏆" },
+        { name: "رابعاً: سجل الطلبة المتأخرين دراسياً", icon: "📉" },
+        { name: "خامساً: سجل الطلبة الغائبين", icon: "🚫" },
+        { name: "سادساً: سجل الحالة الصحية", icon: "💊" },
+        { name: "سابعاً: سجل فاقدي الوالدين", icon: "🖤" },
+        { name: "ثامناً: سجل الإرشاد الفردي والجمعي", icon: "👥" },
+        { name: "تاسعاً: سجل الخطة السنوية", icon: "🗓️" },
+        { name: "عاشراً: الخطة اليومية", icon: "📝" },
+        { name: "إحدى عشر: سجل النشاط اليومي", icon: "🎨" },
+        { name: "إثنا عشر: سجل الفعاليات", icon: "📢" }
+    ];
+
+    let currentIdx = -1;
+    let activeImgId = null;
+
+    const menuDiv = document.getElementById('main-menu');
+    recordsInfo.forEach((rec, i) => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `<span class="icon-3d">${rec.icon}</span><b>${rec.name}</b>`;
+        div.onclick = () => openRec(i);
+        menuDiv.appendChild(div);
+    });
+
+    function openRec(idx) {
+        currentIdx = idx;
+        document.getElementById('main-menu').style.display = 'none';
+        document.getElementById('record-view').classList.add('active');
+        document.getElementById('title').innerText = recordsInfo[idx].name;
+        renderFields(idx);
+        loadData(idx);
+    }
+
+    function renderFields(idx) {
+        const cont = document.getElementById('form-content');
+        let h = '';
+        const field = (lbl, id, type="text", opts=[], full=false) => {
+            let input = `<input type="${type}" id="f_${id}" class="in">`;
+            if(type==="textarea") input = `<textarea id="f_${id}" class="in" rows="3"></textarea>`;
+            if(type==="select") input = `<select id="f_${id}" class="in">${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
+            if(type==="photo") {
+                input = `<input type="hidden" id="f_${id}" class="in">
+                         <div style="display:flex; gap:10px; margin-top:10px;">
+                            <button class="btn-3d" style="font-size:0.8rem;" onclick="openCam('${id}')">📸 كاميرا</button>
+                            <button class="btn-3d" style="font-size:0.8rem;" onclick="document.getElementById('up_${id}').click()">📁 رفع</button>
+                            <input type="file" style="display:none" id="up_${id}" onchange="up(this,'${id}')">
+                         </div><div id="pre_${id}" style="margin-top:10px;"></div>`;
+            }
+            return `<div style="${full?'grid-column: 1 / -1;':''}"><label>${lbl}</label>${input}</div>`;
+        };
+
+        if(idx === 0) { // سجل الحالة - نفس المحتوى بدقة
+            h = `<div class="section-title" style="grid-column:1/-1">1- معلومات عن الهوية</div>`+
+                field("أ- رمز الطالب","a1")+field("ب- تاريخ الولادة","a2","date")+field("ت- رمز ولي الأمر","a3")+field("ث- المهنة","a4")+field("ج- عدد أفراد الأسرة","a5")+field("ح- عدد الإخوة","a6")+field("خ- ترتيب بين إخوته","a7")+field("د- يعيش الطالب مع","a8","select",["الوالدين","الوالد","الوالدة","أخرى"])+
+                `<div class="section-title" style="grid-column:1/-1">2ـ تاريخ تسجيل الحالة</div>`+
+                field("تاريخ التسجيل","a9","date")+field("أ- مصدر الحالة","a10","select",["ذاتية","الأسرة","المدير","المعلم","المرشد","آخرون"])+
+                `<div class="section-title" style="grid-column:1/-1">3ـ نوع الحالة</div>`+
+                field("نوع الحالة","a11","select",["نفسية","تربوية","سوء تكيف اجتماعي","سوء تكيف داخل الأسرة","صحية","مادية"])+
+                `<div class="section-title" style="grid-column:1/-1">4ـ تاريخ مراجعة الطالب</div>`+
+                field("أ- المرة الأولى","a12","date")+field("ب- المرة الثانية","a13","date")+field("ج- المرة الثالثة","a14","date")+field("د- المرة الرابعة","a15","date")+
+                `<div class="section-title" style="grid-column:1/-1">5ـ الحالة</div>`+
+                field("أ- تاريخ الحالة الأولى","a16","date")+field("ب- موجز عنها","a17","textarea", [], true)+
+                `<div class="section-title" style="grid-column:1/-1">6ـ البرنامج العلاجي</div>`+
+                field("أ- الهدف","a18","textarea", [], true)+field("ب- الإجراءات","a19","textarea", [], true)+
+                `<div class="section-title" style="grid-column:1/-1">7ـ ملاحظات المتابعة</div>`+
+                field("أ- الملاحظات","a20","textarea", [], true)+field("ب- اليوم والتاريخ","a21","date")+
+                `<div class="section-title" style="grid-column:1/-1">8ـ انتهاء الحالة</div>`+
+                field("تاريخ الانتهاء","a22","date")+field("عدد الجلسات","a23");
+        }
+        else if(idx === 7) { // سجل الإرشاد - المحتوى المعتمد
+            h = field("1- عنوان الجلسة","i1")+field("2ـ الهدف العام","i2","textarea")+field("3ـ الاهداف الخاصة","i3","textarea")+field("4ـ الأنشطة والستراتيجيات","i4","textarea", [], true)+field("5ـ المستفيد","i5")+field("6ـ تاريخ الجلسة","i6","date")+field("7ـ التقويم والمتابعة","i7","textarea", [], true);
+        }
+        else if(idx === 8) { // الخطة السنوية
+            ["ايلول","تشرين الأول","تشرين الثاني","كانون الأول","كانون الثاني","شباط","آذار","نيسان","أيار"].forEach((m,i)=> h += field(`شهر ${m}`, `m${i+1}`, "textarea"));
+            h += field("إضافة خطة (ملف/صورة)","plan","photo", [], true);
+        }
+        else if(idx === 9 || idx === 10) { // اليومية والنشاط
+            h = field("1- اليوم","dy1")+field("2- التاريخ","dy2","date")+field("3- النشاط","dy3","textarea", [], true)+field("4- الهدف","dy4","textarea")+field("5- الإجراءات","dy5","textarea")+field("6- الوقت","dy6")+field("7- المسؤول","dy7");
+        }
+        else { // باقي السجلات بنفس فقراتك
+            h = field("اسم الطالب","n1")+field("الصف والشعبة","n2")+field("التاريخ","n3","date")+field("الإجراءات","n4","textarea")+field("التقويم والمتابعة","n5","textarea", [], true);
+            if([2,5,6,11].includes(idx)) h += field("المرفق الصوري","pic","photo", [], true);
+        }
+        cont.innerHTML = h;
+    }
+
+    // إدارة الكاميرا والبيانات (نفس المنطق القوي السابق)
+    async function openCam(id) { activeImgId = id; const s = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}); document.getElementById('v').srcObject = s; document.getElementById('cam-modal').style.display='flex'; }
+    function take() { const v = document.getElementById('v'); const c = document.getElementById('canvas'); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext('2d').drawImage(v,0,0); const img=c.toDataURL('image/jpeg'); document.getElementById('f_'+activeImgId).value=img; document.getElementById('pre_'+activeImgId).innerHTML=`<img src="${img}" style="width:70px; border-radius:10px; box-shadow:var(--shadow);">`; closeCam(); }
+    function closeCam() { const v=document.getElementById('v'); if(v.srcObject) v.srcObject.getTracks().forEach(t=>t.stop()); document.getElementById('cam-modal').style.display='none'; }
+    function up(input, id) { const r=new FileReader(); r.onload=e=>{ document.getElementById('f_'+id).value=e.target.result; document.getElementById('pre_'+id).innerHTML=`<img src="${e.target.result}" style="width:70px; border-radius:10px; box-shadow:var(--shadow);">`; }; r.readAsDataURL(input.files[0]); }
+
+    function saveData() {
+        const fields = document.querySelectorAll('.in');
+        let entry = { id: Date.now() };
+        fields.forEach(f => { entry[f.previousElementSibling.innerText] = f.value; });
+        let store = JSON.parse(localStorage.getItem('guide_3d_'+currentIdx) || '[]');
+        store.push(entry);
+        localStorage.setItem('guide_3d_'+currentIdx, JSON.stringify(store));
+        alert("✅ تم الحفظ في السجل الرقمي"); loadData(currentIdx);
+    }
+
+    function loadData(idx) {
+        const data = JSON.parse(localStorage.getItem('guide_3d_'+idx) || '[]');
+        const head = document.getElementById('th');
+        const body = document.getElementById('tb');
+        body.innerHTML = '';
+        if(!data.length) { head.innerHTML = "<tr><th>السجل لا يحتوي على بيانات حالياً</th></tr>"; return; }
+        const keys = Object.keys(data[0]).filter(k=>k!=='id');
+        head.innerHTML = "<tr>" + keys.map(k=>`<th>${k}</th>`).join('') + "<th class='no-print'>التحكم</th></tr>";
+        data.forEach(row => {
+            let tr = document.createElement('tr');
+            let content = "";
+            keys.forEach(k => {
+                if(row[k] && row[k].startsWith('data:image')) content += `<td><img src="${row[k]}" style="width:50px; border-radius:5px;"></td>`;
+                else content += `<td>${row[k] || '-'}</td>`;
+            });
+            content += `<td class='no-print'><button class='btn-3d' style='padding:5px 10px;' onclick='printRow(${row.id})'>🖨️</button><button onclick='del(${row.id})' style='color:red; background:none; border:none; cursor:pointer;'>🗑️</button></td>`;
+            tr.innerHTML = content; body.appendChild(tr);
+        });
+    }
+
+    function exportToExcel() {
+        const data = JSON.parse(localStorage.getItem('guide_3d_'+currentIdx) || '[]');
+        const ws = XLSX.utils.json_to_sheet(data.map(({id, ...rest}) => rest));
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Sajel");
+        XLSX.writeFile(wb, `${recordsInfo[currentIdx].name}.xlsx`);
+    }
+
+    function printRow(id) {
+        const data = JSON.parse(localStorage.getItem('guide_3d_'+currentIdx));
+        const item = data.find(x => x.id === id);
+        let html = `<div dir="rtl" style="font-family:Tajawal; padding:30px;"><h2>${recordsInfo[currentIdx].name}</h2><hr>`;
+        for(let key in item) { if(key!=='id') html += `<p><b>${key}:</b> ${item[key].startsWith('data:image') ? '<br><img src="'+item[key]+'" width="200">' : item[key]}</p>`; }
+        const win = window.open('', '', 'width=800,height=600');
+        win.document.write(html); win.document.close(); win.print();
+    }
+
+    function del(id) { if(confirm("حذف؟")) { let s = JSON.parse(localStorage.getItem('guide_3d_'+currentIdx)); localStorage.setItem('guide_3d_'+currentIdx, JSON.stringify(s.filter(x=>x.id!==id))); loadData(currentIdx); } }
+    function filterTable() {
+        const input = document.getElementById("searchInput").value.toLowerCase();
+        const rows = document.querySelectorAll("#tb tr");
+        rows.forEach(r => r.style.display = r.innerText.toLowerCase().includes(input) ? "" : "none");
+    }
+</script>
+</body>
+</html>
